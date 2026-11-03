@@ -67,8 +67,8 @@ public class Booking {
     public List<Client> getClientsList() { return clientsList; }
     public void setClientsList(List<Client> clientsList) { this.clientsList = clientsList; }
 
-    public void addClient(Client newClient) { this.clientsList.add(newClient); }
-    public void removeClient(Client removeClient) { this.clientsList.remove(removeClient); }
+    public void addClient(Client newClient) { this.clientsList.add(newClient); } // O(1)
+    public void removeClient(Client removeClient) { this.clientsList.remove(removeClient); } // O(k) search + shift
 
     @JsonIgnore
     public Employee getManager() { return manager; }
@@ -79,6 +79,7 @@ public class Booking {
     @JsonIgnore
     public int getAvailablePlaces() { return this.service.getCapacity() - this.getClientsNumber(); }
 
+    // all calculate methods are O(1), price * number of clients
     public double calculateTax() {
         return getService().getPrice() * (DataManager.TAX_RATE / 100) * getClientsNumber();
     }
@@ -118,6 +119,24 @@ public class Booking {
 
     @JsonProperty("serviceID")
     public void setServiceID(String ID) throws IOException {
-        service = DataManager.getServiceByID(ID);
+        service = DataManager.getServiceByID(ID); // O(1) with HashMap
     }
+
+    /*
+    TIME COMPLEXITY
+    k = number of clients in the booking
+    - getters and setters: O(1)
+    - getClientsNumber, getAvailablePlaces: O(1), size() is O(1)
+    - calculateTax, calculateCost, calculateProfit, calculateCheck: O(1), just multiplying
+      price by getClientsNumber, no loop over clients
+    - addClient: O(1) (ArrayList add)
+    - removeClient: O(k), remove has to find the client and move other elements
+    - setManagerID, setServiceID: O(1) because DataManager uses HashMap now (before it was O(n))
+    - constructors: O(1)
+
+    SPACE COMPLEXITY
+    - one booking keeps a list of k clients so O(k)
+    - service and manager are references, not copies
+    - all methods use O(1) extra space
+    */
 }

@@ -2,7 +2,6 @@ package com.example.travelproject.core;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.List;
 
 public class ServiceReport extends Report {
 
@@ -56,9 +55,10 @@ public class ServiceReport extends Report {
         this.bestSalesManager = bestManager;
     }
 
+    // O(n + m), n = bookings, m = employees
     @Override
     void calculateStatistics() throws IOException {
-        List<Employee> employeesList = DataManager.getEmployeesList();
+        DynamicArray<Employee> employeesList = DataManager.getEmployeesList();
         int customersServed = DataManager.getBookingsNumber();
         double averageRating = 0;
         double ratingsSum = 0;
@@ -66,7 +66,7 @@ public class ServiceReport extends Report {
         int unsatisfiedCustomersNum = 0;
         SalesManager bestSalesManager = new SalesManager();
         bestSalesManager.setBookingsNumber(0);
-        for (Booking booking : DataManager.getBookingsList()) {
+        for (Booking booking : DataManager.getBookingsList()) { // O(n)
             double serviceRate = booking.getServiceRate();
             ratingsSum += serviceRate;
             if (serviceRate >= 3) {
@@ -79,8 +79,8 @@ public class ServiceReport extends Report {
 
         averageRating = customersServed != 0 ? ratingsSum / customersServed : 0;
 
-        for (Employee employee : employeesList) {
-            if (employee.employeeType() == "Sales") {
+        for (Employee employee : employeesList) { // O(m)
+            if ("Sales".equals(employee.employeeType())) {
                 SalesManager salesManager = (SalesManager) employee;
                 if (salesManager.getBookingsNumber() > bestSalesManager.getBookingsNumber()) {
                     bestSalesManager = salesManager;
@@ -113,4 +113,19 @@ public class ServiceReport extends Report {
         ServiceReport serviceReport = new ServiceReport();
         generateXLS("Service Report", serviceReport.toString(), path, LocalDate.now());
     }
+
+    /*
+    TIME COMPLEXITY
+    n = number of bookings, m = number of employees
+    - getters, setters, toString: O(1)
+    - calculateStatistics: first loop goes over all bookings O(n), second loop goes over all
+      employees O(m). the loops are not inside each other so total is O(n + m)
+    - constructor: O(n + m) because it calls calculateStatistics
+    - generateServiceReportPDF/XLS: O(n + m), they make a new ServiceReport
+
+    SPACE COMPLEXITY
+    - calculateStatistics: O(1), only some counters. employeesList is just a reference to the
+      list in DataManager, not a copy
+    - everything else O(1)
+    */
 }

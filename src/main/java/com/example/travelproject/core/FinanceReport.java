@@ -74,6 +74,7 @@ public class FinanceReport extends Report {
         this.checkAmounts = checkAmounts;
     }
 
+    // O(n), n = number of bookings
     @Override
     public void calculateStatistics() throws IOException {
         double currentTotalSales = 0;
@@ -85,7 +86,7 @@ public class FinanceReport extends Report {
         double sum = 0;
         int count = 0;
 
-        for (Booking booking : DataManager.getBookingsList()) {
+        for (Booking booking : DataManager.getBookingsList()) { // n times, everything inside is O(1)
             double check = booking.calculateCheck();
             double cost = booking.calculateCost();
             double taxPaid = booking.calculateTax();
@@ -141,4 +142,21 @@ public class FinanceReport extends Report {
         FinanceReport financeReport = new FinanceReport();
         generateXLS("Finance Report", financeReport.toString(), path, LocalDate.now());
     }
+
+    /*
+    TIME COMPLEXITY
+    n = number of bookings
+    - getters, setters, toString: O(1)
+    - calculateStatistics: O(n). one loop over all bookings, and calculateCheck, calculateCost,
+      calculateTax, calculateProfit are O(1) (they just multiply by number of clients).
+      highest, lowest and sum are found in the same loop so we don't need sorting
+    - constructor: O(n)
+    - generateFinanceReportPDF/XLS: O(n), they create new FinanceReport
+
+    SPACE COMPLEXITY
+    - calculateStatistics: O(1), only some double variables. we don't store all checks in a list,
+      we just keep highest, lowest and sum
+    - checkAmounts is an array of 3 so O(1)
+    - everything else O(1)
+    */
 }

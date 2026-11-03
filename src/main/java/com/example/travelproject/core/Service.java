@@ -127,7 +127,7 @@ public abstract class Service {
         this.capacity = capacity;
     }
 
-    public double calculateTax() { return price * (DataManager.TAX_RATE / 100); }
+    public double calculateTax() { return price * (DataManager.TAX_RATE / 100); } // O(1)
 
     public double calculateProfit() {
         return Math.abs(this.price - this.cost) - calculateTax();
@@ -151,6 +151,21 @@ public abstract class Service {
 
     @JsonProperty("managerID")
     public void setManagerID(String ID) throws IOException {
-        manager = (ResearchManager) DataManager.getEmployeeByID(ID);
+        manager = (ResearchManager) DataManager.getEmployeeByID(ID); // O(1) with HashMap
     }
+
+    /*
+    TIME COMPLEXITY
+    - all getters and setters: O(1)
+    - calculateTax, calculateProfit: O(1), only math
+    - generateServiceID, serviceType: O(1), instanceof and startsWith with short prefix
+    - setManagerID: O(1) because getEmployeeByID uses HashMap now. before it was O(n) loop
+      over employees and it is called for every service when loading the json
+    - constructors: O(1)
+
+    SPACE COMPLEXITY
+    - every service has fixed number of fields so O(1) per object
+    - manager is a reference so many services can share one manager
+    - all methods O(1) extra space
+    */
 }

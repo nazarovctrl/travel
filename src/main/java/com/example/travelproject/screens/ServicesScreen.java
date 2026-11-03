@@ -148,13 +148,8 @@ public class ServicesScreen extends BorderPane {
     }
 
     public void saveServicesList(List<Hotel> hotelsList, List<Tour> toursList) {
-        List<Service> updatedServicesList = new ArrayList<>(hotelsList);
-        updatedServicesList.addAll(toursList);
-        try {
-            DataManager.setServicesList(updatedServicesList);
-        } catch (IOException ex) {
-            throw new RuntimeException(ex);
-        }
+        // objects in hotelsList and toursList are the same as in DataManager so we just save it
+        DataManager.saveServices();
     }
 
     public String getServiceType() {

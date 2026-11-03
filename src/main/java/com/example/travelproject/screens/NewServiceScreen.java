@@ -187,10 +187,8 @@ public class NewServiceScreen extends BorderPane {
                 }
 
                 // -- Prepend new service so it appears first among its type --
-                List<Service> updated = new ArrayList<>();
-                updated.add(newService);
-                updated.addAll(DataManager.getServicesList());
-                DataManager.setServicesList(updated);
+                DataManager.getServicesList().addAt(0, newService);
+                DataManager.saveServices();
                 Service.TOTAL_SERVICES_NUM++;
                 // Return to the services list
                 stage.getScene().setRoot(new ServicesScreen(stage, serviceType));
