@@ -1,0 +1,56 @@
+[ {
+  "type" : "research",
+  "name" : "Anvar Karimov",
+  "servicesNumber" : 8,
+  "ID" : "RSR-0"
+}, {
+  "type" : "research",
+  "name" : "Dilshod Abdullayev",
+  "servicesNumber" : 10,
+  "ID" : "RSR-1"
+}, {
+  "type" : "research",
+  "name" : "Shakhnoza Karimova",
+  "servicesNumber" : 6,
+  "ID" : "RSR-2"
+}, {
+  "type" : "research",
+  "name" : "Bobur Temurov",
+  "servicesNumber" : 12,
+  "ID" : "RSR-3"
+}, {
+  "type" : "research",
+  "name" : "Zarina Usmonova",
+  "servicesNumber" : 9,
+  "ID" : "RSR-4"
+}, {
+  "type" : "sales",
+  "name" : "Elena Petrova",
+  "bookingsNumber" : 16,
+  "salesRating" : 1,
+  "ID" : "SLS-5"
+}, {
+  "type" : "sales",
+  "name" : "Michael Chen",
+  "bookingsNumber" : 8,
+  "salesRating" : 60,
+  "ID" : "SLS-6"
+}, {
+  "type" : "sales",
+  "name" : "Sara Ahmed",
+  "bookingsNumber" : 20,
+  "salesRating" : 85,
+  "ID" : "SLS-7"
+}, {
+  "type" : "sales",
+  "name" : "Oleg Ivanov",
+  "bookingsNumber" : 18,
+  "salesRating" : 3,
+  "ID" : "SLS-8"
+}, {
+  "type" : "sales",
+  "name" : "Laylo Tursunova",
+  "bookingsNumber" : 16,
+  "salesRating" : 11,
+  "ID" : "SLS-9"
+} ]

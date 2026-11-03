@@ -1,0 +1,91 @@
+[ {
+  "clientID" : "CL-0",
+  "name" : "Mark",
+  "dateOfBirth" : "08/09/2007",
+  "phoneNumber" : 998957893658,
+  "passportID" : "AD736723"
+}, {
+  "clientID" : "CL-1",
+  "name" : "Muzaffar",
+  "dateOfBirth" : "08/10/2007",
+  "phoneNumber" : 998947899658,
+  "passportID" : "AD730721"
+}, {
+  "clientID" : "CL-2",
+  "name" : "Elena Petrova",
+  "dateOfBirth" : "22/11/1995",
+  "phoneNumber" : 998912345678,
+  "passportID" : "BC987654"
+}, {
+  "clientID" : "CL-3",
+  "name" : "Ahmed Khan",
+  "dateOfBirth" : "05/02/1988",
+  "phoneNumber" : 998923456789,
+  "passportID" : "CD112233"
+}, {
+  "clientID" : "CL-4",
+  "name" : "Laylo Karimova",
+  "dateOfBirth" : "14/07/2002",
+  "phoneNumber" : 998934567890,
+  "passportID" : "DE445566"
+}, {
+  "clientID" : "CL-5",
+  "name" : "John Smith",
+  "dateOfBirth" : "30/09/1999",
+  "phoneNumber" : 998945678901,
+  "passportID" : "EF778899"
+}, {
+  "clientID" : "CL-6",
+  "name" : "Shakhnoza Usmonova",
+  "dateOfBirth" : "12/12/2005",
+  "phoneNumber" : 998956789012,
+  "passportID" : "FG001122"
+}, {
+  "clientID" : "CL-7",
+  "name" : "Bobur Alimov",
+  "dateOfBirth" : "18/03/1992",
+  "phoneNumber" : 998967890123,
+  "passportID" : "GH334455"
+}, {
+  "clientID" : "CL-8",
+  "name" : "Sara Lee",
+  "dateOfBirth" : "25/06/2000",
+  "phoneNumber" : 998978901234,
+  "passportID" : "IJ667788"
+}, {
+  "clientID" : "CL-9",
+  "name" : "Oleg Sokolov",
+  "dateOfBirth" : "10/01/1985",
+  "phoneNumber" : 998989012345,
+  "passportID" : "KL990011"
+}, {
+  "clientID" : "CL-0",
+  "name" : "Sherzod Akmalov",
+  "dateOfBirth" : "14/05/2006",
+  "phoneNumber" : 998876493344,
+  "passportID" : "AD0000000"
+}, {
+  "clientID" : "CL-0",
+  "name" : "Random Randomovich",
+  "dateOfBirth" : "12/04/2000",
+  "phoneNumber" : 998876876343,
+  "passportID" : "AD8349898"
+}, {
+  "clientID" : "CL-0",
+  "name" : "Yorqin Aliev",
+  "dateOfBirth" : "10/10/2000",
+  "phoneNumber" : 99887234987,
+  "passportID" : "AD2309480"
+}, {
+  "clientID" : "CL-0",
+  "name" : "Umid Zufarov",
+  "dateOfBirth" : "08/08/2006",
+  "phoneNumber" : 998723654,
+  "passportID" : "AD239874"
+}, {
+  "clientID" : "CL-0",
+  "name" : "Test Testovich",
+  "dateOfBirth" : "14/04/1996",
+  "phoneNumber" : 998987350,
+  "passportID" : "AD2093470"
+} ]
