@@ -14,7 +14,6 @@ public class DynamicArray<T> implements Iterable<T> {
         size = 0;
     }
 
-    // makes DynamicArray from list that jackson returns
     public static <T> DynamicArray<T> fromList(List<T> list) {
         DynamicArray<T> result = new DynamicArray<>();
         for (T item : list) { // O(n)
@@ -33,13 +32,8 @@ public class DynamicArray<T> implements Iterable<T> {
     }
 
     /*
-    IMPROVEMENT 4 (space)
-    first version only had growSize. if we add 1000 bookings and then delete 990 of them the
-    array still has 1024 places, so memory depends on the biggest size ever, not the real size.
-    shrinkSize makes the array 2 times smaller when only 1/4 is used, so memory is O(n) of the
-    current size. I use 1/4 and not 1/2 so it doesn't grow and shrink again and again when
-    we add and remove one element near the border.
-    O(n) time because we copy the elements
+    I used 1/4 and not 1/2 so it doesn't grow and shrink again and again when
+    we add and remove one element near the border
     */
     private void shrinkSize() {
         if (arr.length > 4 && size <= arr.length / 4) {
@@ -102,7 +96,6 @@ public class DynamicArray<T> implements Iterable<T> {
     }
 
     // O(1)
-    @SuppressWarnings("unchecked")
     public T get(int index) {
         if (index < 0 || index >= size) {
             throw new IndexOutOfBoundsException("wrong index " + index);
@@ -116,6 +109,16 @@ public class DynamicArray<T> implements Iterable<T> {
             throw new IndexOutOfBoundsException("wrong index " + index);
         }
         arr[index] = item;
+    }
+
+    // O(1)
+    public T getFirst() {
+        return get(0);
+    }
+
+    // O(1), last element is at size - 1 because index starts from 0
+    public T getLast() {
+        return get(size - 1);
     }
 
     public int size() {
@@ -158,7 +161,7 @@ public class DynamicArray<T> implements Iterable<T> {
     /*
     TIME COMPLEXITY
     n = number of elements in the array
-    - get, set, size, isEmpty: O(1), we just use the index of the array
+    - get, set, getFirst, getLast, size, isEmpty: O(1), we just use the index of the array
     - add: O(1) most of the time. when array is full growSize copies all n elements so it is O(n),
       but it doubles the size so it happens rarely (after 4, 8, 16, 32... adds), so on average add is O(1)
     - growSize, shrinkSize: O(n), one loop that copies all elements to new array
@@ -172,7 +175,7 @@ public class DynamicArray<T> implements Iterable<T> {
     SPACE COMPLEXITY
     - the array itself is O(n). capacity is never more than 4 times the size because of shrinkSize
       (without shrinkSize the array would stay big even after deleting almost everything)
-    - get, set, add, addAt, removeFrom, remove: O(1) extra space, only some int variables
+    - get, set, getFirst, getLast, add, addAt, removeFrom, remove: O(1) extra space, only some int variables
     - growSize, shrinkSize: O(n) extra, they create a new array and copy into it
     - toList, fromList: O(n) extra, they make a new list with all elements
     */
