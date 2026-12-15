@@ -7,6 +7,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,6 +32,17 @@ public class DataManager {
     static ObjectMapper objectMapper = new ObjectMapper();
     static SimpleDateFormat df = new SimpleDateFormat("dd/MM/yyyy");
 
+    // step 3
+    private static final String DATA_DIR = "src/main/resources/com/example/travelproject/data/";
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final ChangeHistory changes = new ChangeHistory();
+    private static final SmsQueue smsQueue = new SmsQueue(DATA_DIR + "sms_outbox.txt");
+    private static final ReceiptQueue receiptQueue = new ReceiptQueue(DATA_DIR + "receipts.txt");
+    private static final ServiceCache searchCache = new ServiceCache();
+    // 3 wrong card payments in 5 minutes -> card is blocked, and 10 seconds between tries
+    private static final AttemptLimiter cardLimiter =
+            new AttemptLimiter(3, Duration.ofMinutes(5), Duration.ofSeconds(10));
+
     static {
         objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
         objectMapper.setDateFormat(df);
@@ -40,6 +54,8 @@ public class DataManager {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        loadSmsQueue();
+        sendSms(); // messages left from last time
     }
 
     public static DynamicArray<Client> getClientsList() {
@@ -242,6 +258,7 @@ public class DataManager {
     make 2 extra copies of the services. (toList is still needed for jackson)
     */
     public static void saveServices() {
+        searchCache.clear(); // services changed, cached results can be wrong
         try {
             File file = new File("src/main/resources/com/example/travelproject/data/services.json");
 
@@ -261,6 +278,141 @@ public class DataManager {
         bookingsList.add(booking);
         File file = new File("src/main/resources/com/example/travelproject/data/bookings.json");
         objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, bookingsList.toList());
+
+        changes.record(new ChangeHistory.Change("BOOKING", booking,
+                "booking " + booking.getBookingID() + " (" + booking.getService().getName() + ")"));
+        for (Client client : booking.getClientsList()) {
+            smsQueue.addMessage(client.getPhoneNumber(), "Hi " + client.getName() + ", your booking "
+                    + booking.getBookingID() + " for " + booking.getService().getName() + " ("
+                    + booking.getServiceStart().format(DATE_FMT) + " - " + booking.getServiceFinish().format(DATE_FMT)
+                    + ") is confirmed.");
+        }
+        sendSms();
+        receiptQueue.addReceipt(booking);
+        receiptQueue.writeAll();
+        searchCache.clear();
+    }
+
+    // new hotel or tour: first in the list, announced to all clients by SMS, O(n + c)
+    public static void addNewService(Service service) {
+        servicesList.addAt(0, service);
+        servicesMap.put(service.getServiceID().toUpperCase(), service);
+        saveServices();
+        changes.record(new ChangeHistory.Change("SERVICE", service,
+                service.serviceType().toLowerCase() + " " + service.getName()));
+        if (service.getActive()) {
+            smsQueue.announceToAll(clientsList, "New " + service.serviceType().toLowerCase() + " from our agency: "
+                    + service.getName() + " in " + service.getLocation() + ", from " + service.getPrice() + "$.");
+            sendSms();
+        }
+    }
+
+    // takes back the last booking or new service, returns what was undone (null = nothing).
+    // SMS that are already sent can not be taken back, O(n)
+    public static String undoLastChange() throws IOException {
+        ChangeHistory.Change change = changes.undoLast();
+        if (change == null) return null;
+        if ("BOOKING".equals(change.getType())) {
+            Booking booking = (Booking) change.getItem();
+            bookingsList.remove(booking);
+            File file = new File(DATA_DIR + "bookings.json");
+            objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, bookingsList.toList());
+            SalesManager manager = (SalesManager) getEmployeeByID(booking.getManagerID());
+            if (manager != null && manager.getBookingsNumber() > 0) {
+                manager.setBookingsNumber(manager.getBookingsNumber() - 1);
+                updateManager(manager);
+            }
+            searchCache.clear();
+        } else {
+            Service service = (Service) change.getItem();
+            servicesList.remove(service);
+            servicesMap.remove(service.getServiceID().toUpperCase());
+            saveServices();
+        }
+        return change.getDescription();
+    }
+
+    public static ChangeHistory getChanges() {
+        return changes;
+    }
+
+    public static AttemptLimiter getCardLimiter() {
+        return cardLimiter;
+    }
+
+    public static SmsQueue getSmsQueue() {
+        return smsQueue;
+    }
+
+    public static ReceiptQueue getReceiptQueue() {
+        return receiptQueue;
+    }
+
+    public static ServiceCache getSearchCache() {
+        return searchCache;
+    }
+
+    // sends the next batch and saves the ones still waiting
+    private static void sendSms() {
+        smsQueue.sendBatch(SmsQueue.BATCH_LIMIT);
+        try {
+            objectMapper.writerWithDefaultPrettyPrinter()
+                    .writeValue(new File(DATA_DIR + "sms_queue.json"), smsQueue.pendingMessages());
+        } catch (IOException e) {
+            System.err.println("Could not save the SMS queue.");
+        }
+    }
+
+    private static void loadSmsQueue() {
+        File file = new File(DATA_DIR + "sms_queue.json");
+        if (!file.exists()) return;
+        try {
+            List<SmsQueue.Sms> saved = objectMapper.readValue(file, new TypeReference<ArrayList<SmsQueue.Sms>>() {});
+            for (SmsQueue.Sms sms : saved) smsQueue.addMessage(sms.getPhone(), sms.getText());
+        } catch (IOException e) {
+            System.err.println("Could not load the SMS queue.");
+        }
+    }
+
+    // dynamic array: we don't know how many services match. same search again comes from the cache
+    public static DynamicArray<Service> searchServices(String type, String from, String to, int clientsNum) throws IOException {
+        String key = type + "|" + from + "|" + to + "|" + clientsNum;
+        DynamicArray<Service> cached = searchCache.get(key);
+        if (cached != null) return cached;
+
+        DynamicArray<Service> results = new DynamicArray<>();
+        for (Service service : servicesList) { // O(n)
+            if (!service.getActive() || !service.getLocation().toLowerCase().contains(to.toLowerCase())) continue;
+            if ("hotel".equals(type) && service instanceof Hotel) {
+                if (((Hotel) service).isAvailable(clientsNum)) results.add(service);
+            } else if ("tour".equals(type) && service instanceof Tour) {
+                Tour tour = (Tour) service;
+                if (tour.getStartLocation().toLowerCase().contains(from.toLowerCase())
+                        && tour.isAvailable(clientsNum)) results.add(tour);
+            }
+        }
+        searchCache.put(key, results);
+        return results;
+    }
+
+    // dynamic array: bookings of one service that are not over yet, O(n)
+    public static DynamicArray<Booking> upcomingBookingsOf(Service service) {
+        DynamicArray<Booking> result = new DynamicArray<>();
+        LocalDate today = LocalDate.now();
+        for (Booking booking : bookingsList) {
+            if (booking.getService() == service && booking.getServiceStart() != null
+                    && booking.getServiceFinish() != null && !booking.getServiceFinish().isBefore(today)) {
+                result.add(booking);
+            }
+        }
+        return result;
+    }
+
+    // "10 Jun – 25 Jun, 01 Jul – 08 Jul", O(n log n)
+    public static String busyPeriodsOf(Service service) {
+        BusyPeriods periods = new BusyPeriods();
+        periods.merge(upcomingBookingsOf(service));
+        return periods.asText();
     }
 
     private static int lastBookingNumber = -1;

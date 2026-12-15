@@ -12,6 +12,10 @@ public class FinanceReport extends Report {
     private double taxPaid = 0; // total tax paid for all checks
     private double netProfit = 0; // sales - cost - expenses
     private double[] checkAmounts = {0, 0, 0}; // statistics of checks: 1 - highest, 2 - average, 3 - lowest
+    // static array: a year always has 12 months, index 0 = January
+    private final double[] monthlyRevenue = new double[12];
+    private static final String[] MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     //TAX_RATE is a standard static variable
 
     public FinanceReport() throws IOException {
@@ -85,6 +89,7 @@ public class FinanceReport extends Report {
         double lowest = Double.MAX_VALUE;
         double sum = 0;
         int count = 0;
+        for (int i = 0; i < 12; i++) monthlyRevenue[i] = 0;
 
         for (Booking booking : DataManager.getBookingsList()) { // n times, everything inside is O(1)
             double check = booking.calculateCheck();
@@ -102,6 +107,11 @@ public class FinanceReport extends Report {
             if (check < lowest) lowest = check;
             sum += check;
             count++;
+
+            // revenue goes to the month the booking was made in, O(1)
+            if (booking.getDateOfBook() != null) {
+                monthlyRevenue[booking.getDateOfBook().getMonthValue() - 1] += check;
+            }
         }
 
         // Now set all the fields at once
@@ -119,6 +129,31 @@ public class FinanceReport extends Report {
         this.setDate(LocalDate.now());
     }
 
+    // month 1-12, O(1)
+    public double revenueForMonth(int month) {
+        return monthlyRevenue[month - 1];
+    }
+
+    // index of the month with the most revenue, O(12)
+    public int bestMonth() {
+        int best = 0;
+        for (int i = 1; i < 12; i++) {
+            if (monthlyRevenue[i] > monthlyRevenue[best]) best = i;
+        }
+        return best + 1;
+    }
+
+    // O(12)
+    public double averageMonthlyRevenue() {
+        double sum = 0;
+        for (double revenue : monthlyRevenue) sum += revenue;
+        return Math.round(sum / 12);
+    }
+
+    public static String monthName(int month) {
+        return MONTHS[month - 1];
+    }
+
     @Override
     public String toString() {
         return "Total Sales: " + getTotalSales() + "\n" +
@@ -130,7 +165,9 @@ public class FinanceReport extends Report {
                 "Net Profit: " + getNetProfit() + "\n" +
                 "Highest Check: " + getCheckAmounts()[0] + "\n" +
                 "Average Check: " + getCheckAmounts()[1] + "\n" +
-                "Lowest Check: " + getCheckAmounts()[2];
+                "Lowest Check: " + getCheckAmounts()[2] + "\n" +
+                "Best Month: " + monthName(bestMonth()) + " (" + revenueForMonth(bestMonth()) + ")\n" +
+                "Average per Month: " + averageMonthlyRevenue();
     }
 
     public void generateFinanceReportPDF(String path) throws IOException {

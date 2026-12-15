@@ -142,7 +142,7 @@ public class NewBookingScreen extends BorderPane {
                 if (!dateTo.isAfter(dateFrom))
                     throw new IllegalArgumentException("Date To must be after Date From.");
 
-                List<Service> results = searchServices(locationFrom, locationTo, clientsNum);
+                List<Service> results = DataManager.searchServices(serviceType, locationFrom, locationTo, clientsNum).toList();
 
                 if (results.isEmpty()) {
                     Button tryAgainBtn = CustomComponents.generateButton("Try Again");
@@ -176,22 +176,6 @@ public class NewBookingScreen extends BorderPane {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private List<Service> searchServices(String locationFrom, String locationTo, int clientsNum) throws IOException {
-        List<Service> results = new ArrayList<>();
-        if (isHotel()) {
-            for (Hotel h : DataManager.getHotelsList()) {
-                if (h.getLocation().toLowerCase().contains(locationTo.toLowerCase()) && h.isAvailable(clientsNum) && h.getActive()) results.add(h);
-            }
-        } else {
-            for (Tour t : DataManager.getToursList()) {
-                boolean fromMatch = t.getStartLocation().toLowerCase().contains(locationFrom.toLowerCase());
-                boolean toMatch   = t.getLocation().toLowerCase().contains(locationTo.toLowerCase());
-                if (fromMatch && toMatch && t.isAvailable(clientsNum) && t.getActive()) results.add(t);
-            }
-        }
-        return results;
-    }
 
     // distinct start cities of active tours, sorted
     private TreeSet<String> tourStartCities() {

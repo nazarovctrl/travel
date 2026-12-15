@@ -186,9 +186,8 @@ public class NewServiceScreen extends BorderPane {
                             breakfast, note, managerID, selectedHotel.getServiceID());
                 }
 
-                // -- Prepend new service so it appears first among its type --
-                DataManager.getServicesList().addAt(0, newService);
-                DataManager.saveServices();
+                // first in the list, saved and announced to clients by SMS
+                DataManager.addNewService(newService);
                 Service.TOTAL_SERVICES_NUM++;
                 // Return to the services list
                 stage.getScene().setRoot(new ServicesScreen(stage, serviceType));

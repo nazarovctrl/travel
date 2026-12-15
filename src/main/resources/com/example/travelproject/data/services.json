@@ -127,7 +127,7 @@
   "transfersNumber" : 1,
   "serviceID" : "TOR-1",
   "isBreakfastIncluded" : true,
-  "active" : false,
+  "active" : true,
   "isTransportIncluded" : true,
   "isHotelIncluded" : true,
   "hotelID" : "HTL-1",

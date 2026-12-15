@@ -50,7 +50,14 @@ public class ServiceOverviewScreen extends BorderPane {
         bookBtn.setOnAction(e -> stage.getScene().setRoot(
                 new BookServiceScreen(stage, booking)));
 
-        body.getChildren().addAll(description, bookBtn);
+        // when this service already has bookings (BusyPeriods stack)
+        String periods = DataManager.busyPeriodsOf(booking.getService());
+        Label busyLabel = new Label("no bookings".equals(periods)
+                ? "No upcoming bookings yet." : "Already has bookings in: " + periods);
+        busyLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #6B7280;");
+        busyLabel.setWrapText(true);
+
+        body.getChildren().addAll(description, busyLabel, bookBtn);
 
         ScrollPane scrollPane = new ScrollPane(body);
         scrollPane.setFitToWidth(true);

@@ -11,6 +11,9 @@ public class ServiceReport extends Report {
     private int unsatisfiedClients; // how many clients put 1-2 stars
     private SalesManager bestSalesManager; //which client generated the most revenue
 
+    // static array: ratings are always 1-5, index 0 = 1 star
+    private final int[] ratingCounts = new int[5];
+
     public ServiceReport() throws IOException {
         calculateStatistics();
     }
@@ -66,16 +69,16 @@ public class ServiceReport extends Report {
         int unsatisfiedCustomersNum = 0;
         SalesManager bestSalesManager = new SalesManager();
         bestSalesManager.setBookingsNumber(0);
+        for (int i = 0; i < 5; i++) ratingCounts[i] = 0;
         for (Booking booking : DataManager.getBookingsList()) { // O(n)
-            double serviceRate = booking.getServiceRate();
+            int serviceRate = booking.getServiceRate();
             ratingsSum += serviceRate;
-            if (serviceRate >= 3) {
-                satisfiedCustomersNum++;
-            }
-            else {
-                unsatisfiedCustomersNum++;
-            }
+            if (serviceRate >= 1 && serviceRate <= 5) ratingCounts[serviceRate - 1]++; // O(1)
         }
+
+        // 3, 4 and 5 stars are satisfied, the rest (also not rated) unsatisfied
+        satisfiedCustomersNum = countRating(3) + countRating(4) + countRating(5);
+        unsatisfiedCustomersNum = customersServed - satisfiedCustomersNum;
 
         averageRating = customersServed != 0 ? ratingsSum / customersServed : 0;
 
@@ -95,12 +98,38 @@ public class ServiceReport extends Report {
         setBestManager(bestSalesManager);
     }
 
+    // stars 1-5, O(1)
+    public int countRating(int stars) {
+        return ratingCounts[stars - 1];
+    }
+
+    // O(5)
+    public int mostCommonRating() {
+        int best = 0;
+        for (int i = 1; i < 5; i++) {
+            if (ratingCounts[i] > ratingCounts[best]) best = i;
+        }
+        return best + 1;
+    }
+
+    // "1★ 0 · 2★ 1 · ...", O(5)
+    public String ratingsText() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 5; i++) {
+            if (i > 0) sb.append(" · ");
+            sb.append(i + 1).append("★ ").append(ratingCounts[i]);
+        }
+        return sb.toString();
+    }
+
     @Override
     public String toString() {
         return "Customers Served: " + getCustomersServed() + "\n" +
                 "Average rating: " + getAverageRating() + "\n" +
                 "Satisfied customers: " + getSatisfiedClients() + "\n" +
                 "Unsatisfied customers: " + getUnsatisfiedClients() + "\n" +
+                "Ratings: " + ratingsText() + "\n" +
+                "Most common rating: " + mostCommonRating() + "★\n" +
                 "Best Sales Manager: " + getBestManager().getName();
     }
 

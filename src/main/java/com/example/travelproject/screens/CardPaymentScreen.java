@@ -8,6 +8,7 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.regex.Pattern;
 
 public class CardPaymentScreen extends BorderPane {
@@ -51,17 +52,31 @@ public class CardPaymentScreen extends BorderPane {
         VBox.setMargin(confirmBtn, new Insets(24, 0, 0, 0));
 
         confirmBtn.setOnAction(e -> {
+            AttemptLimiter limiter = DataManager.getCardLimiter();
+            LocalDateTime now = LocalDateTime.now();
+            if (limiter.isBlocked(now)) {
+                CustomComponents.showError("Too many wrong card payments. Try again in "
+                        + limiter.minutesLeft(now) + " min or pay in cash.").show();
+                return;
+            }
+            if (limiter.secondsToWait(now) > 0) {
+                CustomComponents.showError("Please wait " + limiter.secondsToWait(now) + " seconds before trying again.").show();
+                return;
+            }
             try {
                 validateCardOwner(cardOwnerField);
                 validateCardNumber(cardNumberField);
                 validateCVV(cvvField);
                 validateExpiry(expiryField);
+                limiter.reset();
                 BookServiceScreen.showRatingPopup(booking);
                 stage.getScene().setRoot(new PaymentConfirmScreen(
                         stage, booking));
 
             } catch (IllegalArgumentException ex) {
-                CustomComponents.showError(ex.getMessage()).show();
+                limiter.recordFailure(now);
+                CustomComponents.showError(ex.getMessage() + "\nWrong attempt " + limiter.failureCount(now)
+                        + " of " + limiter.getMaxFailures() + ".").show();
             }
         });
 

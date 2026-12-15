@@ -1,6 +1,7 @@
 package com.example.travelproject.screens;
 
 import com.example.travelproject.core.CustomComponents;
+import com.example.travelproject.core.DataManager;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
@@ -114,6 +115,34 @@ public class MainScreen extends BorderPane {
         layeredLayout.getChildren().add(grid);
 
         this.setCenter(layeredLayout); // Now center the layered layout
+
+        // undo the last booking or new service (ChangeHistory stack)
+        Button undoBtn = CustomComponents.generateButton("Undo last change");
+        undoBtn.setDisable(!DataManager.getChanges().canUndo());
+        if (DataManager.getChanges().canUndo()) {
+            undoBtn.setText("Undo: " + DataManager.getChanges().lastChange().getDescription());
+        }
+        undoBtn.setOnAction(e -> {
+            Button yesBtn = CustomComponents.generateButton("Undo");
+            Button noBtn = CustomComponents.generateButton("Cancel");
+            Stage popup = CustomComponents.generatePopUp(
+                    "Undo " + DataManager.getChanges().lastChange().getDescription() + "?", yesBtn, noBtn);
+            noBtn.setOnAction(ev -> popup.close());
+            yesBtn.setOnAction(ev -> {
+                popup.close();
+                try {
+                    DataManager.undoLastChange();
+                } catch (IOException ex) {
+                    CustomComponents.showError("Could not undo: " + ex.getMessage()).show();
+                }
+                stage.getScene().setRoot(new MainScreen(stage));
+            });
+            popup.show();
+        });
+        HBox bottom = new HBox(undoBtn);
+        bottom.setAlignment(Pos.CENTER);
+        bottom.setPadding(new javafx.geometry.Insets(0, 0, 30, 0));
+        this.setBottom(bottom);
     }
 
     // Helper method - add this inside your MainScreen class
