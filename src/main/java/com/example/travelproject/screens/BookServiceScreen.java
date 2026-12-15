@@ -8,17 +8,15 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 public class BookServiceScreen extends BorderPane {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public BookServiceScreen(Stage stage, Booking booking) {
         this.setPrefSize(800, 600);
@@ -48,7 +46,7 @@ public class BookServiceScreen extends BorderPane {
 
         // One set of fields per client
         List<TextField> nameFields      = new ArrayList<>();
-        List<TextField> dobFields       = new ArrayList<>();
+        List<DatePicker> dobPickers     = new ArrayList<>();
         List<TextField> phoneFields     = new ArrayList<>();
         List<TextField> passportFields  = new ArrayList<>();
 
@@ -56,19 +54,51 @@ public class BookServiceScreen extends BorderPane {
             form.getChildren().add(CustomComponents.sectionDivider("Client " + i));
 
             TextField nameField     = CustomComponents.createTextField("Full name");
-            TextField dobField      = CustomComponents.createTextField("dd/MM/yyyy");
+            DatePicker dobPicker    = CustomComponents.createDatePicker("Pick a date", null, LocalDate.now().minusDays(1));
             TextField phoneField    = CustomComponents.createTextField("e.g. 998901234567");
             TextField passportField = CustomComponents.createTextField("e.g. AD736723");
+            phoneField.setTextFormatter(new TextFormatter<String>(change ->
+                    change.getControlNewText().matches("\\d{0,15}") ? change : null)); // digits only
+            passportField.setTextFormatter(new TextFormatter<String>(change -> {
+                change.setText(change.getText().toUpperCase());
+                return change;
+            }));
+
+            // returning client: picking one fills the fields below
+            ComboBox<Client> returningBox = new ComboBox<>();
+            returningBox.setPromptText("New client (or pick a returning one)…");
+            returningBox.setStyle(CustomComponents.comboStyle());
+            returningBox.setMaxWidth(Double.MAX_VALUE);
+            for (Client client : DataManager.getClientsList()) {
+                returningBox.getItems().add(client);
+            }
+            returningBox.setConverter(new StringConverter<Client>() {
+                public String toString(Client c) {
+                    return c == null ? "" : c.getName() + "  |  " + c.getPassportID();
+                }
+
+                public Client fromString(String text) {
+                    return null;
+                }
+            });
+            returningBox.valueProperty().addListener((obs, oldClient, client) -> {
+                if (client == null) return;
+                nameField.setText(client.getName());
+                dobPicker.setValue(client.getDateOfBirth());
+                phoneField.setText(String.valueOf(client.getPhoneNumber()));
+                passportField.setText(client.getPassportID());
+            });
 
             form.getChildren().addAll(
+                    CustomComponents.fieldLabel("Returning Client"), returningBox,
                     CustomComponents.fieldLabel("Name"),        nameField,
-                    CustomComponents.fieldLabel("Date of Birth"), dobField,
+                    CustomComponents.fieldLabel("Date of Birth"), dobPicker,
                     CustomComponents.fieldLabel("Phone Number"), phoneField,
                     CustomComponents.fieldLabel("Passport ID"), passportField
             );
 
             nameFields.add(nameField);
-            dobFields.add(dobField);
+            dobPickers.add(dobPicker);
             phoneFields.add(phoneField);
             passportFields.add(passportField);
         }
@@ -80,12 +110,17 @@ public class BookServiceScreen extends BorderPane {
         continueBtn.setOnAction(e -> {
             try {
                 List<Client> clientsList = new ArrayList<>();
+                HashSet<String> passportsInBooking = new HashSet<>();
 
                 for (int i = 0; i < booking.getClientsNumber(); i++) {
                     String name      = CustomComponents.requireText(nameFields.get(i), "Client " + (i + 1) + " Name");
-                    LocalDate dob    = parseDate(dobFields.get(i), "Client " + (i + 1) + " Date of Birth");
+                    LocalDate dob    = dobPickers.get(i).getValue();
+                    if (dob == null)
+                        throw new IllegalArgumentException("Please select Client " + (i + 1) + " Date of Birth.");
                     long phone       = parsePhone(phoneFields.get(i), "Client " + (i + 1) + " Phone Number");
                     String passport  = CustomComponents.requireText(passportFields.get(i), "Client " + (i + 1) + " Passport ID");
+                    if (!passportsInBooking.add(passport))
+                        throw new IllegalArgumentException("Passport " + passport + " is entered twice.");
 
                     clientsList.add(new Client(name, dob, phone, passport));
                     Client.TOTAL_CLIENTS_NUMBER++;
@@ -208,14 +243,6 @@ public class BookServiceScreen extends BorderPane {
         }
     }
 
-
-    private LocalDate parseDate(TextField field, String fieldName) {
-        try {
-            return LocalDate.parse(field.getText().trim(), DATE_FMT);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(fieldName + " must be in dd/MM/yyyy format.");
-        }
-    }
 
     private long parsePhone(TextField field, String fieldName) {
         try {

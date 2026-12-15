@@ -6,17 +6,16 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 
 public class NewBookingScreen extends BorderPane {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final String serviceType;
 
     public NewBookingScreen(Stage stage, String serviceType) {
@@ -43,81 +42,122 @@ public class NewBookingScreen extends BorderPane {
         form.setPadding(new Insets(20, 80, 40, 80));
         form.setAlignment(Pos.TOP_LEFT);
 
-        // Tour-only: Location From
-        TextField locationFromField = null;
+        // Tour-only: Location From, options = start cities of active tours
+        ComboBox<String> locationFromBox = null;
         if (isTour()) {
-            locationFromField = CustomComponents.createTextField("e.g. Tashkent");
+            locationFromBox = CustomComponents.createComboBox();
+            locationFromBox.getItems().addAll(tourStartCities());
             form.getChildren().addAll(
-                    CustomComponents.fieldLabel("Location From"), locationFromField);
+                    CustomComponents.fieldLabel("Location From"), locationFromBox);
         }
 
-        TextField locationToField = CustomComponents.createTextField(isHotel() ? "e.g. Dubai, UAE" : "e.g. Maldives");
-        TextField dateFromField    = CustomComponents.createTextField("dd/MM/yyyy");
-        TextField dateToField      = CustomComponents.createTextField("dd/MM/yyyy");
-        TextField clientsField     = CustomComponents.createTextField("e.g. 2");
+        // Location To, options = locations of active hotels / tours
+        ComboBox<String> locationToBox = CustomComponents.createComboBox();
+        if (isHotel()) {
+            locationToBox.getItems().addAll(destinations(null));
+        } else {
+            locationToBox.setPromptText("Select Location From first…");
+        }
+
+        DatePicker dateFromPicker = CustomComponents.createDatePicker("Pick a date", LocalDate.now(), null);
+        DatePicker dateToPicker   = CustomComponents.createDatePicker("Pick a date", LocalDate.now().plusDays(1), null);
+        // Date To must be after Date From
+        dateFromPicker.valueProperty().addListener((obs, oldDate, newDate) -> {
+            if (newDate == null) return;
+            CustomComponents.limitDates(dateToPicker, newDate.plusDays(1), null);
+            if (dateToPicker.getValue() != null && !dateToPicker.getValue().isAfter(newDate)) {
+                dateToPicker.setValue(null);
+            }
+        });
+
+        // 1 .. biggest capacity we have, it gets smaller when a location is chosen
+        Spinner<Integer> clientsSpinner = new Spinner<>(1, Math.max(1, maxPlaces(null, null)), 1);
+        clientsSpinner.setEditable(true);
+        clientsSpinner.setMaxWidth(Double.MAX_VALUE);
+        clientsSpinner.setStyle(CustomComponents.comboStyle());
+        Label placesHint = new Label();
+        placesHint.setStyle("-fx-font-size: 12px; -fx-text-fill: #6B7280;");
+        updatePlaces(clientsSpinner, placesHint, maxPlaces(null, null));
+
+        final ComboBox<String> fromBox = locationFromBox;
+        if (isTour()) {
+            fromBox.valueProperty().addListener((obs, oldCity, newCity) -> {
+                locationToBox.getItems().setAll(destinations(newCity));
+                locationToBox.setValue(null);
+                locationToBox.setPromptText("Select…");
+                updatePlaces(clientsSpinner, placesHint, maxPlaces(newCity, null));
+            });
+        }
+        locationToBox.valueProperty().addListener((obs, oldLoc, newLoc) -> {
+            String from = fromBox == null ? null : fromBox.getValue();
+            updatePlaces(clientsSpinner, placesHint, maxPlaces(from, newLoc));
+        });
 
         form.getChildren().addAll(
-                CustomComponents.fieldLabel(isHotel() ? "Location" : "Location To"), locationToField,
-                CustomComponents.fieldLabel("Date From"),          dateFromField,
-                CustomComponents.fieldLabel("Date To"),            dateToField,
-                CustomComponents.fieldLabel("Number of Clients"),  clientsField
+                CustomComponents.fieldLabel(isHotel() ? "Location" : "Location To"), locationToBox,
+                CustomComponents.fieldLabel("Date From"),          dateFromPicker,
+                CustomComponents.fieldLabel("Date To"),            dateToPicker,
+                CustomComponents.fieldLabel("Number of Clients"),  clientsSpinner, placesHint
         );
 
-        Label salesManagerID = CustomComponents.fieldLabel("Sales Manager ID");
-        TextField managerTextField = CustomComponents.createTextField("e.g. EM-0");
+        // only sales managers can make a booking
+        ComboBox<SalesManager> managerBox = new ComboBox<>();
+        managerBox.setPromptText("Select…");
+        managerBox.setStyle(CustomComponents.comboStyle());
+        managerBox.setMaxWidth(Double.MAX_VALUE);
+        for (Employee employee : DataManager.getEmployeesList()) {
+            if (employee instanceof SalesManager) {
+                managerBox.getItems().add((SalesManager) employee);
+            }
+        }
+        managerBox.setConverter(new StringConverter<SalesManager>() {
+            public String toString(SalesManager m) {
+                return m == null ? "" : m.getName() + " (" + m.getId() + ")";
+            }
+
+            public SalesManager fromString(String text) {
+                return null;
+            }
+        });
 
         form.getChildren().addAll(
-                salesManagerID, managerTextField
+                CustomComponents.fieldLabel("Sales Manager"), managerBox
         );
 
         Button searchBtn = CustomComponents.generateBigButton("SEARCH " + (isHotel() ? "HOTEL" : "TOUR"));
         VBox.setMargin(searchBtn, new Insets(20, 0, 0, 0));
 
-        final TextField fLocationFrom = locationFromField;
-
         searchBtn.setOnAction(e -> {
             try {
-                String locationTo = CustomComponents.requireText(locationToField,
-                        isHotel() ? "Location" : "Location To");
-                LocalDate dateFrom = parseDate(dateFromField, "Date From");
-                LocalDate dateTo   = parseDate(dateToField,   "Date To");
-                int clientsNum     = CustomComponents.requireInt(clientsField, "Number of Clients");
-                String managerID = CustomComponents.requireText(managerTextField, "Manager ID");
+                String locationFrom = null;
+                if (isTour()) {
+                    locationFrom = requireChoice(fromBox.getValue(), "Location From");
+                }
+                String locationTo  = requireChoice(locationToBox.getValue(), isHotel() ? "Location" : "Location To");
+                LocalDate dateFrom = requireChoice(dateFromPicker.getValue(), "Date From");
+                LocalDate dateTo   = requireChoice(dateToPicker.getValue(), "Date To");
+                int clientsNum     = readClients(clientsSpinner);
+                SalesManager manager = requireChoice(managerBox.getValue(), "Sales Manager");
 
-                if (clientsNum <= 0)
-                    throw new IllegalArgumentException("Clients number must be at least 1.");
                 if (!dateTo.isAfter(dateFrom))
                     throw new IllegalArgumentException("Date To must be after Date From.");
 
-                String locationFrom = null;
-                if (isTour()) {
-                    locationFrom = CustomComponents.requireText(fLocationFrom, "Location From");
-                }
+                List<Service> results = searchServices(locationFrom, locationTo, clientsNum);
 
-                SalesManager manager = (SalesManager) DataManager.getEmployeeByID(managerID);
-
-                if (manager != null) {
-
-                    List<Service> results = searchServices(locationFrom, locationTo, clientsNum);
-
-                    if (results.isEmpty()) {
-                        Button tryAgainBtn = CustomComponents.generateButton("Try Again");
-                        Button homeBtn = CustomComponents.generateButton("Home");
-                        Stage popup = CustomComponents.generatePopUp(
-                                "No suitable " + serviceType + "s available.", tryAgainBtn, homeBtn);
-                        tryAgainBtn.setOnAction(ev -> popup.close());
-                        homeBtn.setOnAction(ev -> {
-                            popup.close();
-                            stage.getScene().setRoot(new MainScreen(stage));
-                        });
-                        popup.show();
-                    } else {
-                        stage.getScene().setRoot(new SuitableServicesScreen(
-                                stage, serviceType, results, dateFrom, dateTo, clientsNum, manager));
-                    }
-                }
-                else {
-                    CustomComponents.showError("No Sales Manager with ID \"" + managerID + "\" found").show();
+                if (results.isEmpty()) {
+                    Button tryAgainBtn = CustomComponents.generateButton("Try Again");
+                    Button homeBtn = CustomComponents.generateButton("Home");
+                    Stage popup = CustomComponents.generatePopUp(
+                            "No suitable " + serviceType + "s available.", tryAgainBtn, homeBtn);
+                    tryAgainBtn.setOnAction(ev -> popup.close());
+                    homeBtn.setOnAction(ev -> {
+                        popup.close();
+                        stage.getScene().setRoot(new MainScreen(stage));
+                    });
+                    popup.show();
+                } else {
+                    stage.getScene().setRoot(new SuitableServicesScreen(
+                            stage, serviceType, results, dateFrom, dateTo, clientsNum, manager));
                 }
             } catch (IllegalArgumentException ex) {
                 CustomComponents.showError(ex.getMessage()).show();
@@ -153,12 +193,85 @@ public class NewBookingScreen extends BorderPane {
         return results;
     }
 
-    private LocalDate parseDate(TextField field, String fieldName) {
-        try {
-            return LocalDate.parse(field.getText().trim(), DATE_FMT);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(fieldName + " must be in dd/MM/yyyy format.");
+    // distinct start cities of active tours, sorted
+    private TreeSet<String> tourStartCities() {
+        TreeSet<String> cities = new TreeSet<>();
+        for (Tour t : DataManager.getToursList()) {
+            if (t.getActive() && t.getStartLocation() != null) cities.add(t.getStartLocation());
         }
+        return cities;
+    }
+
+    // distinct locations of active services. for tours only the ones leaving from "from"
+    private TreeSet<String> destinations(String from) {
+        TreeSet<String> places = new TreeSet<>();
+        if (isHotel()) {
+            for (Hotel h : DataManager.getHotelsList()) {
+                if (h.getActive()) places.add(h.getLocation());
+            }
+        } else {
+            for (Tour t : DataManager.getToursList()) {
+                if (t.getActive() && (from == null || from.equalsIgnoreCase(t.getStartLocation()))) {
+                    places.add(t.getLocation());
+                }
+            }
+        }
+        return places;
+    }
+
+    // biggest group we can take for this from/to, null means any
+    private int maxPlaces(String from, String to) {
+        int max = 0;
+        if (isHotel()) {
+            for (Hotel h : DataManager.getHotelsList()) {
+                if (h.getActive() && (to == null || to.equals(h.getLocation()))) {
+                    max = Math.max(max, h.getCapacity());
+                }
+            }
+        } else {
+            for (Tour t : DataManager.getToursList()) {
+                if (!t.getActive()) continue;
+                if (from != null && !from.equalsIgnoreCase(t.getStartLocation())) continue;
+                if (to != null && !to.equals(t.getLocation())) continue;
+                int places = t.getCapacity();
+                if (t.isHotelIncluded()) {
+                    Hotel h = t.getHotel();
+                    places = (h == null) ? 0 : Math.min(places, h.getCapacity());
+                }
+                max = Math.max(max, places);
+            }
+        }
+        return max;
+    }
+
+    private void updatePlaces(Spinner<Integer> spinner, Label hint, int max) {
+        int limit = Math.max(1, max);
+        SpinnerValueFactory.IntegerSpinnerValueFactory factory =
+                (SpinnerValueFactory.IntegerSpinnerValueFactory) spinner.getValueFactory();
+        factory.setMax(limit);
+        if (factory.getValue() > limit) factory.setValue(limit);
+        hint.setText("Up to " + max + " clients");
+    }
+
+    // the spinner text can be typed, so we read and check it ourselves
+    private int readClients(Spinner<Integer> spinner) {
+        SpinnerValueFactory.IntegerSpinnerValueFactory factory =
+                (SpinnerValueFactory.IntegerSpinnerValueFactory) spinner.getValueFactory();
+        int clients;
+        try {
+            clients = Integer.parseInt(spinner.getEditor().getText().trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Number of Clients must be a whole number.");
+        }
+        if (clients < 1 || clients > factory.getMax())
+            throw new IllegalArgumentException("Number of Clients must be between 1 and " + factory.getMax() + ".");
+        factory.setValue(clients);
+        return clients;
+    }
+
+    private <T> T requireChoice(T value, String fieldName) {
+        if (value == null) throw new IllegalArgumentException("Please select " + fieldName + ".");
+        return value;
     }
 
     public boolean isHotel() { return serviceType.equalsIgnoreCase("hotel"); }

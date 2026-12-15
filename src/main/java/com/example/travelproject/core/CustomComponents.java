@@ -9,6 +9,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class CustomComponents {
     public static Label fieldLabel(String text) {
@@ -52,6 +56,40 @@ public class CustomComponents {
         cb.setStyle(comboStyle());
         cb.setMaxWidth(Double.MAX_VALUE);
         return cb;
+    }
+
+    // calendar picker that shows and reads dates as dd/MM/yyyy.
+    // days outside [min, max] are greyed out, null means no limit
+    public static DatePicker createDatePicker(String prompt, LocalDate min, LocalDate max) {
+        DatePicker dp = new DatePicker();
+        dp.setPromptText(prompt);
+        dp.setEditable(false);
+        dp.setStyle(comboStyle());
+        dp.setMaxWidth(Double.MAX_VALUE);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        dp.setConverter(new StringConverter<LocalDate>() {
+            public String toString(LocalDate date) {
+                return date == null ? "" : fmt.format(date);
+            }
+
+            public LocalDate fromString(String text) {
+                return (text == null || text.isBlank()) ? null : LocalDate.parse(text, fmt);
+            }
+        });
+        limitDates(dp, min, max);
+        return dp;
+    }
+
+    public static void limitDates(DatePicker dp, LocalDate min, LocalDate max) {
+        dp.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate date, boolean empty) {
+                super.updateItem(date, empty);
+                boolean tooEarly = min != null && date.isBefore(min);
+                boolean tooLate = max != null && date.isAfter(max);
+                setDisable(empty || tooEarly || tooLate);
+            }
+        });
     }
 
     /** Inline row: label on the left, SwitchButton on the right */

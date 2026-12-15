@@ -61,7 +61,7 @@ public class Booking {
     public void setServiceRate(int serviceRate) { this.serviceRate = serviceRate; }
 
     private void generateBookingID() {
-        bookingId = "BKG-" + TOTAL_BOOKINGS_MADE;
+        bookingId = "BKG-" + DataManager.nextBookingNumber();
     }
 
     public List<Client> getClientsList() { return clientsList; }

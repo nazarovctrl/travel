@@ -263,6 +263,23 @@ public class DataManager {
         objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, bookingsList.toList());
     }
 
+    private static int lastBookingNumber = -1;
+
+    // biggest BKG number + 1, and never a number we already gave out, so IDs stay unique, O(n)
+    public static int nextBookingNumber() {
+        int max = lastBookingNumber;
+        for (Booking booking : bookingsList) {
+            String id = booking.getBookingID();
+            if (id == null || !id.startsWith("BKG-")) continue;
+            try {
+                max = Math.max(max, Integer.parseInt(id.substring(4)));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        lastBookingNumber = max + 1;
+        return lastBookingNumber;
+    }
+
     /**
      * Finds the given SalesManager in the employees list by ID, replaces their entry,
      * and writes the updated list back to employees.json (preserving type info).
