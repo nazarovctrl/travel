@@ -105,11 +105,9 @@ public class NewBookingScreen extends BorderPane {
         managerBox.setPromptText("Select…");
         managerBox.setStyle(CustomComponents.comboStyle());
         managerBox.setMaxWidth(Double.MAX_VALUE);
-        for (Employee employee : DataManager.getEmployeesList()) {
-            if (employee instanceof SalesManager) {
-                managerBox.getItems().add((SalesManager) employee);
-            }
-        }
+        // whose turn it is comes first, can still be changed
+        managerBox.getItems().addAll(DataManager.getManagerRotation().turnOrder());
+        managerBox.setValue(DataManager.getManagerRotation().currentManager());
         managerBox.setConverter(new StringConverter<SalesManager>() {
             public String toString(SalesManager m) {
                 return m == null ? "" : m.getName() + " (" + m.getId() + ")";

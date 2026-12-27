@@ -23,6 +23,7 @@ public class Booking {
     private boolean paymentCompleted;
     private SalesManager manager;
     private int serviceRate;
+    private boolean reminderSent; // SMS before the trip
     public static int TOTAL_BOOKINGS_MADE = 0;
 
     public Booking() {
@@ -59,6 +60,9 @@ public class Booking {
 
     public int getServiceRate() { return serviceRate; }
     public void setServiceRate(int serviceRate) { this.serviceRate = serviceRate; }
+
+    public boolean isReminderSent() { return reminderSent; }
+    public void setReminderSent(boolean reminderSent) { this.reminderSent = reminderSent; }
 
     private void generateBookingID() {
         bookingId = "BKG-" + DataManager.nextBookingNumber();

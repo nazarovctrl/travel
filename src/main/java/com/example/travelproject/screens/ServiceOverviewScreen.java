@@ -7,6 +7,8 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
+import java.io.IOException;
+
 
 public class ServiceOverviewScreen extends BorderPane {
 
@@ -57,7 +59,16 @@ public class ServiceOverviewScreen extends BorderPane {
         busyLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #6B7280;");
         busyLabel.setWrapText(true);
 
-        body.getChildren().addAll(description, busyLabel, bookBtn);
+        Label priceLabel = new Label();
+        try {
+            priceLabel.setText(DataManager.priceNeighboursOf(booking.getService(), booking.getClientsNumber()));
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+        priceLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: #6B7280;");
+        priceLabel.setWrapText(true);
+
+        body.getChildren().addAll(description, priceLabel, busyLabel, bookBtn);
 
         ScrollPane scrollPane = new ScrollPane(body);
         scrollPane.setFitToWidth(true);

@@ -2,6 +2,7 @@ package com.example.travelproject.core;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class ServiceReport extends Report {
 
@@ -122,6 +123,20 @@ public class ServiceReport extends Report {
         return sb.toString();
     }
 
+    private String nextTripText() {
+        UpcomingTrips trips = DataManager.getUpcomingTrips();
+        if (trips.isEmpty()) return "none";
+        Booking next = trips.nextTrip();
+        return trips.tripCount() + ", next is " + next.getBookingID() + " on "
+                + next.getServiceStart().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    private String nextManagerText() {
+        ManagerRotation rotation = DataManager.getManagerRotation();
+        if (rotation.size() == 0) return "none";
+        return rotation.currentManager().getName() + " (1 of " + rotation.size() + ")";
+    }
+
     @Override
     public String toString() {
         return "Customers Served: " + getCustomersServed() + "\n" +
@@ -130,7 +145,9 @@ public class ServiceReport extends Report {
                 "Unsatisfied customers: " + getUnsatisfiedClients() + "\n" +
                 "Ratings: " + ratingsText() + "\n" +
                 "Most common rating: " + mostCommonRating() + "★\n" +
-                "Best Sales Manager: " + getBestManager().getName();
+                "Best Sales Manager: " + getBestManager().getName() + "\n" +
+                "Next Sales Manager in turn: " + nextManagerText() + "\n" +
+                "Trips waiting for a reminder: " + nextTripText();
     }
 
     public void generateServiceReportPDF(String path) throws IOException {

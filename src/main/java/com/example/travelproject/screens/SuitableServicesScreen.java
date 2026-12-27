@@ -10,7 +10,9 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SuitableServicesScreen extends BorderPane {
 
@@ -40,9 +42,27 @@ public class SuitableServicesScreen extends BorderPane {
         cardContainer.setAlignment(Pos.TOP_CENTER);
         cardContainer.setStyle("-fx-background-color: white;");
 
+        Map<Service, HBox> cards = new HashMap<>();
         for (Service service : services) {
-            cardContainer.getChildren().add(
-                    buildCard(stage, service, dateFrom, dateTo, clientsNum, manager));
+            HBox card = buildCard(stage, service, dateFrom, dateTo, clientsNum, manager);
+            cards.put(service, card);
+            cardContainer.getChildren().add(card);
+        }
+
+        // results come cheapest first, this button turns them around
+        if (services.size() > 1) {
+            ToggleButton sortBtn = new ToggleButton("Cheapest first");
+            sortBtn.setStyle("-fx-font-size: 13px; -fx-background-radius: 15; -fx-padding: 8 14; -fx-cursor: hand;");
+            sortBtn.setOnAction(e -> {
+                boolean expensive = sortBtn.isSelected();
+                sortBtn.setText(expensive ? "Most expensive first" : "Cheapest first");
+                cardContainer.getChildren().clear();
+                for (Service service : DataManager.sortByPrice(services, !expensive)) {
+                    cardContainer.getChildren().add(cards.get(service));
+                }
+            });
+            StackPane.setAlignment(sortBtn, Pos.CENTER_RIGHT);
+            header.getChildren().add(sortBtn);
         }
 
         ScrollPane scrollPane = new ScrollPane(cardContainer);

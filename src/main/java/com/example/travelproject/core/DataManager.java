@@ -43,6 +43,14 @@ public class DataManager {
     private static final AttemptLimiter cardLimiter =
             new AttemptLimiter(3, Duration.ofMinutes(5), Duration.ofSeconds(10));
 
+    // step 4: true = our own linked lists, false = java.util.LinkedList
+    private static final boolean MANUAL_LISTS = true;
+    private static final int REMINDER_DAYS = 3;
+    private static final UpcomingTrips upcomingTrips =
+            MANUAL_LISTS ? new ManualUpcomingTrips() : new ReadyUpcomingTrips();
+    private static final ManagerRotation managerRotation =
+            MANUAL_LISTS ? new ManualManagerRotation() : new ReadyManagerRotation();
+
     static {
         objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
         objectMapper.setDateFormat(df);
@@ -55,7 +63,9 @@ public class DataManager {
             e.printStackTrace();
         }
         loadSmsQueue();
-        sendSms(); // messages left from last time
+        fillUpcomingTrips();
+        fillManagerRotation();
+        sendReminders(); // also sends messages left from last time
     }
 
     public static DynamicArray<Client> getClientsList() {
@@ -276,8 +286,9 @@ public class DataManager {
     // O(n) because we save the whole list to the file
     public static void addBookingToList(Booking booking) throws IOException {
         bookingsList.add(booking);
-        File file = new File("src/main/resources/com/example/travelproject/data/bookings.json");
-        objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, bookingsList.toList());
+        saveBookings();
+        if (needsReminder(booking)) upcomingTrips.addTrip(booking);
+        moveTurnAfter((SalesManager) booking.getManager());
 
         changes.record(new ChangeHistory.Change("BOOKING", booking,
                 "booking " + booking.getBookingID() + " (" + booking.getService().getName() + ")"));
@@ -315,8 +326,9 @@ public class DataManager {
         if ("BOOKING".equals(change.getType())) {
             Booking booking = (Booking) change.getItem();
             bookingsList.remove(booking);
-            File file = new File(DATA_DIR + "bookings.json");
-            objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, bookingsList.toList());
+            saveBookings();
+            upcomingTrips.removeTrip(booking); // no reminder for a cancelled trip
+            moveTurnAfter(lastBookingManager());
             SalesManager manager = (SalesManager) getEmployeeByID(booking.getManagerID());
             if (manager != null && manager.getBookingsNumber() > 0) {
                 manager.setBookingsNumber(manager.getBookingsNumber() - 1);
@@ -350,6 +362,102 @@ public class DataManager {
 
     public static ServiceCache getSearchCache() {
         return searchCache;
+    }
+
+    private static void saveBookings() throws IOException {
+        objectMapper.writerWithDefaultPrettyPrinter()
+                .writeValue(new File(DATA_DIR + "bookings.json"), bookingsList.toList());
+    }
+
+    private static boolean needsReminder(Booking booking) {
+        return !booking.isReminderSent() && booking.getService() != null && booking.getServiceStart() != null
+                && !booking.getServiceStart().isBefore(LocalDate.now());
+    }
+
+    // O(n^2) in the worst case, every trip looks for its place by date
+    private static void fillUpcomingTrips() {
+        for (Booking booking : bookingsList) {
+            if (needsReminder(booking)) upcomingTrips.addTrip(booking);
+        }
+    }
+
+    // reminder SMS for trips that start in the next 3 days
+    private static void sendReminders() {
+        List<Booking> soon = upcomingTrips.takeTripsBefore(LocalDate.now().plusDays(REMINDER_DAYS + 1));
+        for (Booking booking : soon) {
+            for (Client client : booking.getClientsList()) {
+                smsQueue.addMessage(client.getPhoneNumber(), "Hi " + client.getName() + ", reminder: your trip "
+                        + booking.getService().getName() + " (" + booking.getBookingID() + ") starts on "
+                        + booking.getServiceStart().format(DATE_FMT) + ".");
+            }
+            booking.setReminderSent(true);
+        }
+        sendSms();
+        if (soon.isEmpty()) return;
+        try {
+            saveBookings();
+        } catch (IOException e) {
+            System.err.println("Could not save sent reminders.");
+        }
+    }
+
+    private static void fillManagerRotation() {
+        for (Employee employee : employeesList) {
+            if (employee instanceof SalesManager) managerRotation.addManager((SalesManager) employee);
+        }
+        moveTurnAfter(lastBookingManager());
+    }
+
+    private static void moveTurnAfter(SalesManager manager) {
+        if (manager == null) return;
+        if (manager == managerRotation.currentManager()) managerRotation.nextManager();
+        else managerRotation.startAfter(manager); // somebody else was chosen by hand
+    }
+
+    // O(n)
+    private static SalesManager lastBookingManager() {
+        for (int i = bookingsList.size() - 1; i >= 0; i--) {
+            if (bookingsList.get(i).getManager() != null) return (SalesManager) bookingsList.get(i).getManager();
+        }
+        return null;
+    }
+
+    public static UpcomingTrips getUpcomingTrips() {
+        return upcomingTrips;
+    }
+
+    public static ManagerRotation getManagerRotation() {
+        return managerRotation;
+    }
+
+    private static PriceList newPriceList() {
+        return MANUAL_LISTS ? new ManualPriceList() : new ReadyPriceList();
+    }
+
+    // O(n^2) in the worst case, every service looks for its place by price
+    public static DynamicArray<Service> sortByPrice(Iterable<Service> services, boolean cheapestFirst) {
+        PriceList prices = newPriceList();
+        for (Service service : services) prices.addService(service);
+        return cheapestFirst ? prices.cheapestFirst() : prices.expensiveFirst();
+    }
+
+    // closest cheaper and more expensive hotel (or tour) for this many clients
+    public static String priceNeighboursOf(Service service, int clientsNum) throws IOException {
+        PriceList prices = newPriceList();
+        for (Service other : servicesList) {
+            if (!other.getActive() || other.getClass() != service.getClass()) continue;
+            boolean fits = other instanceof Hotel ? ((Hotel) other).isAvailable(clientsNum)
+                    : ((Tour) other).isAvailable(clientsNum);
+            if (fits) prices.addService(other);
+        }
+        if (prices.size() < 2) return "No other options to compare.";
+        return "Cheaper: " + priceText(prices.cheaperThan(service))
+                + " · More expensive: " + priceText(prices.pricierThan(service));
+    }
+
+    private static String priceText(Service service) {
+        return service == null ? "none" : service.getName() + ", " + service.getLocation()
+                + " (" + service.getPrice() + "$)";
     }
 
     // sends the next batch and saves the ones still waiting
@@ -391,6 +499,7 @@ public class DataManager {
                         && tour.isAvailable(clientsNum)) results.add(tour);
             }
         }
+        results = sortByPrice(results, true);
         searchCache.put(key, results);
         return results;
     }
