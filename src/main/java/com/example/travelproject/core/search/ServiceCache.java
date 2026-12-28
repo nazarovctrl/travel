@@ -1,5 +1,7 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.search;
 
+import com.example.travelproject.core.DynamicArray;
+import com.example.travelproject.core.model.Service;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;

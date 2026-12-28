@@ -1,5 +1,7 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.notification;
 
+import com.example.travelproject.core.DynamicArray;
+import com.example.travelproject.core.model.Client;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.LocalDateTime;

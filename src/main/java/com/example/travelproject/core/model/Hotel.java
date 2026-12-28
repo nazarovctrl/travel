@@ -1,4 +1,4 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 

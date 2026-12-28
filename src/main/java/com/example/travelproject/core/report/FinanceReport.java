@@ -1,5 +1,7 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.report;
 
+import com.example.travelproject.core.DataManager;
+import com.example.travelproject.core.model.Booking;
 import java.io.IOException;
 import java.time.LocalDate;
 

@@ -1,5 +1,7 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.search;
 
+import com.example.travelproject.core.DynamicArray;
+import com.example.travelproject.core.model.Booking;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;

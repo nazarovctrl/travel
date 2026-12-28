@@ -1,5 +1,6 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.report;
 
+import com.example.travelproject.core.ui.CustomComponents;
 import com.example.travelproject.screens.MainScreen;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;

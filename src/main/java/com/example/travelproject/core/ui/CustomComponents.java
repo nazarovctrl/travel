@@ -1,4 +1,4 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.ui;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

@@ -1,8 +1,8 @@
 package com.example.travelproject.screens;
 
-import com.example.travelproject.core.CustomComponents;
-import com.example.travelproject.core.FinanceReport;
-import com.example.travelproject.core.ServiceReport;
+import com.example.travelproject.core.report.FinanceReport;
+import com.example.travelproject.core.report.ServiceReport;
+import com.example.travelproject.core.ui.CustomComponents;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;

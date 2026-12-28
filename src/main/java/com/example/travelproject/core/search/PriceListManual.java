@@ -1,7 +1,10 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.search;
+
+import com.example.travelproject.core.DynamicArray;
+import com.example.travelproject.core.model.Service;
 
 // bidirectional list from scratch: every node knows the previous and the next one
-public class ManualPriceList implements PriceList {
+public class PriceListManual implements PriceListOperations {
 
     private static class Node {
         final Service service;

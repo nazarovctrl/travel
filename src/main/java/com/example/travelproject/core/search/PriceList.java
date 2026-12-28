@@ -1,11 +1,13 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.search;
 
+import com.example.travelproject.core.DynamicArray;
+import com.example.travelproject.core.model.Service;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.ListIterator;
 
 // LinkedList in java is already bidirectional, ListIterator can move both ways
-public class ReadyPriceList implements PriceList {
+public class PriceList implements PriceListOperations {
 
     private final LinkedList<Service> services = new LinkedList<>();
 

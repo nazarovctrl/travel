@@ -1,5 +1,10 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.report;
 
+import com.example.travelproject.core.DataManager;
+import com.example.travelproject.core.DynamicArray;
+import com.example.travelproject.core.booking.ManagerRotationOperations;
+import com.example.travelproject.core.model.*;
+import com.example.travelproject.core.notification.UpcomingTripsOperations;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -124,7 +129,7 @@ public class ServiceReport extends Report {
     }
 
     private String nextTripText() {
-        UpcomingTrips trips = DataManager.getUpcomingTrips();
+        UpcomingTripsOperations trips = DataManager.getUpcomingTrips();
         if (trips.isEmpty()) return "none";
         Booking next = trips.nextTrip();
         return trips.tripCount() + ", next is " + next.getBookingID() + " on "
@@ -132,7 +137,7 @@ public class ServiceReport extends Report {
     }
 
     private String nextManagerText() {
-        ManagerRotation rotation = DataManager.getManagerRotation();
+        ManagerRotationOperations rotation = DataManager.getManagerRotation();
         if (rotation.size() == 0) return "none";
         return rotation.currentManager().getName() + " (1 of " + rotation.size() + ")";
     }

@@ -1,5 +1,7 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.model;
 
+import com.example.travelproject.core.DataManager;
+import com.example.travelproject.core.ui.CustomComponents;
 import com.example.travelproject.screens.MainScreen;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;

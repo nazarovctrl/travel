@@ -1,6 +1,7 @@
 package com.example.travelproject.screens;
 
-import com.example.travelproject.core.*;
+import com.example.travelproject.core.model.Booking;
+import com.example.travelproject.core.ui.CustomComponents;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

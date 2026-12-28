@@ -1,10 +1,11 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.booking;
 
+import com.example.travelproject.core.model.SalesManager;
 import java.util.List;
 
 // Circular list: sales managers take new bookings in turns.
 // after the last manager it is the first one's turn again, so the list has no end
-public interface ManagerRotation {
+public interface ManagerRotationOperations {
 
     void addManager(SalesManager manager);
 

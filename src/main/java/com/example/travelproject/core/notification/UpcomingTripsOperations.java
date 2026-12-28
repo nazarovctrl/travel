@@ -1,11 +1,12 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.notification;
 
+import com.example.travelproject.core.model.Booking;
 import java.time.LocalDate;
 import java.util.List;
 
 // One direction list: future trips that still need a reminder SMS, nearest start date first.
 // we only read forward from the nearest trip, and a new trip is linked in without shifting others
-public interface UpcomingTrips {
+public interface UpcomingTripsOperations {
 
     void addTrip(Booking booking);
 

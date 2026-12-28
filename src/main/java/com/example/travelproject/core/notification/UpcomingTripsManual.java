@@ -1,11 +1,12 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.notification;
 
+import com.example.travelproject.core.model.Booking;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 // one direction list from scratch: every node knows only the next one
-public class ManualUpcomingTrips implements UpcomingTrips {
+public class UpcomingTripsManual implements UpcomingTripsOperations {
 
     private static class Node {
         final Booking booking;

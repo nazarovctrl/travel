@@ -1,5 +1,6 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.model;
 
+import com.example.travelproject.core.DataManager;
 import com.fasterxml.jackson.annotation.*;
 
 import java.io.IOException;

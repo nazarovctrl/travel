@@ -1,10 +1,11 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.booking;
 
+import com.example.travelproject.core.model.SalesManager;
 import java.util.ArrayList;
 import java.util.List;
 
 // circular list from scratch: the last node points back to the first one, there is no null at the end
-public class ManualManagerRotation implements ManagerRotation {
+public class ManagerRotationManual implements ManagerRotationOperations {
 
     private static class Node {
         final SalesManager manager;

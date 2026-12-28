@@ -1,5 +1,9 @@
 package com.example.travelproject.core;
 
+import com.example.travelproject.core.booking.*;
+import com.example.travelproject.core.model.*;
+import com.example.travelproject.core.notification.*;
+import com.example.travelproject.core.search.*;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -46,10 +50,10 @@ public class DataManager {
     // step 4: true = our own linked lists, false = java.util.LinkedList
     private static final boolean MANUAL_LISTS = true;
     private static final int REMINDER_DAYS = 3;
-    private static final UpcomingTrips upcomingTrips =
-            MANUAL_LISTS ? new ManualUpcomingTrips() : new ReadyUpcomingTrips();
-    private static final ManagerRotation managerRotation =
-            MANUAL_LISTS ? new ManualManagerRotation() : new ReadyManagerRotation();
+    private static final UpcomingTripsOperations upcomingTrips =
+            MANUAL_LISTS ? new UpcomingTripsManual() : new UpcomingTrips();
+    private static final ManagerRotationOperations managerRotation =
+            MANUAL_LISTS ? new ManagerRotationManual() : new ManagerRotation();
 
     static {
         objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
@@ -422,28 +426,28 @@ public class DataManager {
         return null;
     }
 
-    public static UpcomingTrips getUpcomingTrips() {
+    public static UpcomingTripsOperations getUpcomingTrips() {
         return upcomingTrips;
     }
 
-    public static ManagerRotation getManagerRotation() {
+    public static ManagerRotationOperations getManagerRotation() {
         return managerRotation;
     }
 
-    private static PriceList newPriceList() {
-        return MANUAL_LISTS ? new ManualPriceList() : new ReadyPriceList();
+    private static PriceListOperations newPriceList() {
+        return MANUAL_LISTS ? new PriceListManual() : new PriceList();
     }
 
     // O(n^2) in the worst case, every service looks for its place by price
     public static DynamicArray<Service> sortByPrice(Iterable<Service> services, boolean cheapestFirst) {
-        PriceList prices = newPriceList();
+        PriceListOperations prices = newPriceList();
         for (Service service : services) prices.addService(service);
         return cheapestFirst ? prices.cheapestFirst() : prices.expensiveFirst();
     }
 
     // closest cheaper and more expensive hotel (or tour) for this many clients
     public static String priceNeighboursOf(Service service, int clientsNum) throws IOException {
-        PriceList prices = newPriceList();
+        PriceListOperations prices = newPriceList();
         for (Service other : servicesList) {
             if (!other.getActive() || other.getClass() != service.getClass()) continue;
             boolean fits = other instanceof Hotel ? ((Hotel) other).isAvailable(clientsNum)

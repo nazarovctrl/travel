@@ -1,5 +1,6 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.model;
 
+import com.example.travelproject.core.DataManager;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;

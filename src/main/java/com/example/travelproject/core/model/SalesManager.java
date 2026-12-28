@@ -1,4 +1,4 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.model;
 
 public class SalesManager extends Employee {
     private int bookingsNumber;

@@ -1,12 +1,13 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.notification;
 
+import com.example.travelproject.core.model.Booking;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
 // java has no ready one direction list, so we use LinkedList and only move forward
-public class ReadyUpcomingTrips implements UpcomingTrips {
+public class UpcomingTrips implements UpcomingTripsOperations {
 
     private final LinkedList<Booking> trips = new LinkedList<>();
 

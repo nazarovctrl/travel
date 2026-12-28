@@ -1,4 +1,4 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.booking;
 
 import java.time.Duration;
 import java.time.LocalDateTime;

@@ -1,11 +1,12 @@
-package com.example.travelproject.core;
+package com.example.travelproject.core.booking;
 
+import com.example.travelproject.core.model.SalesManager;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
 // java has no ready circular list, so the first manager goes to the end after their turn
-public class ReadyManagerRotation implements ManagerRotation {
+public class ManagerRotation implements ManagerRotationOperations {
 
     private final LinkedList<SalesManager> managers = new LinkedList<>(); // first = current
 

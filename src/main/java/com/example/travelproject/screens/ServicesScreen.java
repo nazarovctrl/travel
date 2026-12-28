@@ -1,7 +1,10 @@
 package com.example.travelproject.screens;
 
+import com.example.travelproject.core.DataManager;
+import com.example.travelproject.core.model.*;
+import com.example.travelproject.core.ui.CustomComponents;
+import com.example.travelproject.core.ui.SwitchButton;
 import com.example.travelproject.Main;
-import com.example.travelproject.core.*;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;

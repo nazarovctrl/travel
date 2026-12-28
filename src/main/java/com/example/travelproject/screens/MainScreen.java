@@ -1,7 +1,7 @@
 package com.example.travelproject.screens;
 
-import com.example.travelproject.core.CustomComponents;
 import com.example.travelproject.core.DataManager;
+import com.example.travelproject.core.ui.CustomComponents;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
